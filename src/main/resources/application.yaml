@@ -1,3 +1,7 @@
 spring:
+  profiles:
+    active: local
   application:
     name: meeting-agent-backend
+server:
+  port: 8099
