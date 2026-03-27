@@ -1,6 +1,7 @@
-package com.clf.meetingagentbackend.infrastructure.ai;
+package com.clf.meetingagentbackend.infrastructure.ai.client;
 
 import com.clf.meetingagentbackend.config.VolcengineProperties;
+import com.clf.meetingagentbackend.infrastructure.ai.dto.MeetingResult;
 import com.volcengine.ark.runtime.model.completion.chat.*;
 import com.volcengine.ark.runtime.service.ArkService;
 import jakarta.annotation.Resource;
@@ -18,9 +19,27 @@ public class VolcengineClient {
     @Resource
     private VolcengineProperties properties;
 
+    private final String sysPrompt = "你是一个会议助手，请从以下内容中提取信息，并严格按照JSON格式返回：\n" +
+            "\n" +
+            "{\n" +
+            "  \"summary\": \"\",\n" +
+            "  \"todos\": [\n" +
+            "    {\"owner\": \"\", \"task\": \"\", \"deadline\": \"\"}\n" +
+            "  ],\n" +
+            "  \"decisions\": [],\n" +
+            "  \"risks\": []\n" +
+            "}\n" +
+            "\n" +
+            "要求：\n" +
+            "1. 只能返回JSON\n" +
+            "2. 不要解释\n" +
+            "3. 字段必须存在，没有就返回空\n" +
+            "\n" +
+            "会议内容：\n" +
+            "{content}";
 
     // ===== 普通调用 =====
-    public String chat(String prompt) {
+    public MeetingResult chat(String prompt) {
         ConnectionPool connectionPool = new ConnectionPool(5, 1, TimeUnit.SECONDS);
         Dispatcher dispatcher = new Dispatcher();
         ArkService service = ArkService.builder()
@@ -34,7 +53,7 @@ public class VolcengineClient {
             List<ChatMessage> messages = new ArrayList<>();
             ChatMessage systemMessage = ChatMessage.builder()
                     .role(ChatMessageRole.SYSTEM)
-                    .content("你是人工智能助手.")
+                    .content(sysPrompt)
                     .build();
             ChatMessage userMessage = ChatMessage.builder()
                     .role(ChatMessageRole.USER)
@@ -50,10 +69,10 @@ public class VolcengineClient {
 
             ChatCompletionResult response = service.createChatCompletion(chatCompletionRequest);
             if (response == null || response.getChoices() == null || response.getChoices().isEmpty()) {
-                return "";
+                return null;
             }
             ChatMessage message = response.getChoices().get(0).getMessage();
-            return message == null ? "" : message.getContent().toString();
+            return message == null ? null : MeetingResult.parseStrToObj(message.getContent().toString());
         } finally {
             service.shutdownExecutor();
         }

@@ -1,6 +1,7 @@
 package com.clf.meetingagentbackend.interfaces.controller;
 
 import com.clf.meetingagentbackend.application.workflow.MeetingAgentWorkflow;
+import com.clf.meetingagentbackend.infrastructure.ai.dto.MeetingResult;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -15,7 +16,7 @@ public class MeetingController {
     private MeetingAgentWorkflow meetingAgentWorkflow;
 
     @PostMapping("/summary")
-    public String summary(@RequestBody String content) {
+    public MeetingResult summary(@RequestBody String content) {
         return meetingAgentWorkflow.generateSummary(content);
     }
 
